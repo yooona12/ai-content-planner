@@ -620,3 +620,85 @@ body {
   background: rgba(79, 70, 229, 0.14);
   border-color: rgba(79, 70, 229, 0.28);
 }
+
+/* ── Related Topics ── */
+.related-topics {
+  margin-top: 8px;
+  padding: 22px 22px 24px;
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.04), rgba(124, 58, 237, 0.05));
+  border: 1px solid rgba(79, 70, 229, 0.16);
+  border-radius: 16px;
+}
+
+.related-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.related-spark {
+  font-size: 15px;
+}
+
+.related-header h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: #4f46e5;
+  letter-spacing: 0.2px;
+}
+
+.related-sub {
+  font-size: 12px;
+  color: #8b8fa8;
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+
+.related-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.related-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  padding: 13px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  color: #374151;
+  background: #ffffff;
+  border: 1px solid #dde3f8;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, border-color 0.15s, transform 0.15s;
+}
+
+.related-chip:hover {
+  color: #4f46e5;
+  background: #f5f7ff;
+  border-color: #c7d2fe;
+  transform: translateX(2px);
+}
+
+.related-chip-text {
+  flex: 1;
+  line-height: 1.45;
+}
+
+.related-chip-arrow {
+  flex-shrink: 0;
+  color: #c4c9d4;
+  font-weight: 600;
+  transition: color 0.15s, transform 0.15s;
+}
+
+.related-chip:hover .related-chip-arrow {
+  color: #4f46e5;
+  transform: translateX(3px);
+}

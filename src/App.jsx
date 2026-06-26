@@ -33,6 +33,31 @@ const OPTIONS = {
   format: ['롱폼 (10분 이상)', '숏폼 (60초 이하)'],
 };
 
+// ── 추천 주제 관점 (매번 랜덤 조합) ───────────────────────
+const RELATED_ANGLES = [
+  '같은 IP/세계관의 다른 미스터리·도시전설·비하인드',
+  '비슷한 분위기(레트로·공포·추억·향수)의 다른 콘텐츠',
+  '연관 키워드를 확장한 새로운 주제',
+  '대조되는 톤(밝음↔어두움, 진지↔코믹)의 변주',
+  '캐릭터·인물 한 명에 깊이 파고드는 주제',
+  '제작 비화·기획자 인터뷰·뒷이야기 중심',
+  '도시전설·루머의 기원 추적',
+  '팬덤·커뮤니티 반응·밈 중심',
+  '시대·세대별 변주(90년대, 2000년대, 현재)',
+  '플랫폼별 변주(게임 ↔ 만화 ↔ 애니 ↔ 영화)',
+  '문화권 비교(한국·일본·서양 차이)',
+  '같은 장르의 라이벌·대체 IP와 비교',
+];
+
+function pickRandom(arr, n) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.slice(0, n);
+}
+
 // ── 프롬프트 ─────────────────────────────────────────────
 function buildPrompt(topic, genre, age, tone, format) {
   const isShort = format === '숏폼 (60초 이하)';
@@ -40,10 +65,14 @@ function buildPrompt(topic, genre, age, tone, format) {
     ? `숏폼(60초 이하): 제목 15자 이내 강렬한 훅. scriptStructure 3~5개 섹션(초 단위). 첫 3초 훅 멘트 구체적 대사 포함. hashtags에 #Shorts 필수.`
     : `롱폼(10분 이상): 제목 스토리텔링+검색최적화. scriptStructure 5~7개 섹션(분 단위).`;
 
+  const angles = pickRandom(RELATED_ANGLES, 4);
+  const seed = Math.random().toString(36).slice(2, 8);
+
   return `당신은 유튜브 채널 기획 전문가입니다. 아래 정보를 참고해 반드시 JSON 형식으로만 응답하세요. JSON 외 다른 텍스트는 절대 포함하지 마세요.
 
 채널 장르: ${genre} | 타겟 연령: ${age} | 톤앤매너: ${tone} | 영상 포맷: ${format}
 주제/키워드: ${topic}
+생성 시드: ${seed} (이 시드를 참고해 이전 결과와 다른 새로운 조합으로 응답하세요)
 
 응답 JSON 형식:
 {
@@ -51,12 +80,14 @@ function buildPrompt(topic, genre, age, tone, format) {
   "thumbnail": "썸네일 컨셉 설명 (구도·색상·텍스트 요소 포함, 2~3문장)",
   "scriptStructure": ["섹션1", "섹션2", "..."],
   "videoConcept": "영상 방향성·타깃·차별화 포인트 (2~3문장)",
-  "hashtags": ["#태그1", "#태그2", "..."]
+  "hashtags": ["#태그1", "#태그2", "..."],
+  "relatedTopics": ["연관 주제1", "연관 주제2", "연관 주제3", "연관 주제4"]
 }
 
 ${formatRule}
 scriptStructure 각 항목 형식: [장면] 카메라 구도 | [멘트] 실제로 말할 구체적 대사 | [전환] 편집 방식.
-hashtags: 한국어+영어 혼합 SEO 최적화 10~15개.`;
+hashtags: 한국어+영어 혼합 SEO 최적화 10~15개.
+relatedTopics: 입력 주제와 결이 비슷한 다른 영상 소재 4개. 다음 관점을 골고루 활용해 다양하게 구성하세요 — ${angles.map((a, i) => `(${i + 1}) ${a}`).join(' / ')}. 각 항목은 바로 영상으로 만들 수 있을 만큼 구체적인 주제 한 줄(15~30자, 입력 키워드를 그대로 반복하지 말 것).`;
 }
 
 // ── 응답 파싱 ────────────────────────────────────────────
@@ -71,6 +102,7 @@ function parseResponse(raw) {
   if (!Array.isArray(data.scriptStructure) || data.scriptStructure.length === 0)
     throw new SyntaxError('scriptStructure missing');
   if (!Array.isArray(data.hashtags)) data.hashtags = [];
+  if (!Array.isArray(data.relatedTopics)) data.relatedTopics = [];
   return data;
 }
 
@@ -406,6 +438,32 @@ export default function App() {
                 ))}
               </div>
             </ResultCard>
+          )}
+
+          {result.relatedTopics.length > 0 && (
+            <section className="related-topics">
+              <div className="related-header">
+                <span className="related-spark">✨</span>
+                <h3>이런 주제도 어때요?</h3>
+              </div>
+              <p className="related-sub">클릭하면 입력창에 채워지고, 다시 [기획안 생성]을 누를 수 있어요.</p>
+              <div className="related-list">
+                {result.relatedTopics.map((t, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className="related-chip"
+                    onClick={() => {
+                      setTopic(t);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                  >
+                    <span className="related-chip-text">{t}</span>
+                    <span className="related-chip-arrow">→</span>
+                  </button>
+                ))}
+              </div>
+            </section>
           )}
 
           <button className="download-btn" onClick={handlePdf} disabled={pdfLoading}>
