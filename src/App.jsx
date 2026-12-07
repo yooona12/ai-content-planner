@@ -1,5 +1,6 @@
 import { useState, useRef, Component } from 'react';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { generateText } from './lib/ai';
+import { SAMPLE_TOPIC, SAMPLE_RESULT } from './sampleResult';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import './App.css';
@@ -22,8 +23,7 @@ class ErrorBoundary extends Component {
 }
 
 // ── Gemini ──────────────────────────────────────────────
-const genAI = new GoogleGenerativeAI(import.meta.env.VITE_GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+// AI 호출은 서버 함수(api/generate.js)를 거친다 — src/lib/ai.js 참고
 
 // ── 옵션 ────────────────────────────────────────────────
 const OPTIONS = {
@@ -306,15 +306,17 @@ export default function App() {
   const [pdfLoading, setPdfLoading] = useState(false);
   const [result,     setResult]     = useState(null);
   const [error,      setError]      = useState('');
+  const [isSample,   setIsSample]   = useState(false);
   const pdfRef = useRef(null);
 
   async function generate() {
     setLoading(true);
     setResult(null);
     setError('');
+    setIsSample(false);
     try {
-      const res = await model.generateContent(buildPrompt(topic, genre, age, tone, format));
-      setResult(parseResponse(res.response.text()));
+      const text = await generateText(buildPrompt(topic, genre, age, tone, format));
+      setResult(parseResponse(text));
     } catch (err) {
       setError(toKoreanError(err));
     } finally {
@@ -343,7 +345,7 @@ export default function App() {
     <ErrorBoundary>
     <div className="app">
       <header className="app-header">
-        <div className="badge">Powered by Gemini 2.5 Flash</div>
+        <div className="badge">Powered by Gemini</div>
         <h1>AI 유튜브 기획 자동화</h1>
         <p>주제 또는 키워드를 입력하면 제목·썸네일·대본 구조를 자동으로 생성합니다.</p>
       </header>
@@ -385,9 +387,24 @@ export default function App() {
       {error && (
         <div className="error-box">
           <span>{error}</span>
-          <button className="retry-btn" type="button" onClick={generate} disabled={loading}>
-            다시 시도
-          </button>
+          <div className="error-actions">
+            <button className="retry-btn" type="button" onClick={generate} disabled={loading}>
+              다시 시도
+            </button>
+            <button
+              className="retry-btn"
+              type="button"
+              onClick={() => { setError(''); setIsSample(true); setResult(SAMPLE_RESULT); }}
+            >
+              예시 결과 보기
+            </button>
+          </div>
+        </div>
+      )}
+
+      {isSample && result && (
+        <div className="sample-note">
+          지금은 AI 연결이 원활하지 않아 미리 저장된 예시 결과를 보여드려요. (예시 주제: {SAMPLE_TOPIC})
         </div>
       )}
 
